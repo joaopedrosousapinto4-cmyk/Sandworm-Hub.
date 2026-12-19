@@ -349,14 +349,78 @@ makeCard(dashboard, "O que funciona nesta fase", "Abas, botões, alternadores, f
 makeCard(dashboard, "Limites importantes", "O hub não consegue ler dados privados do servidor. Não altera RNG, moedas, inventário, remotes ou resultados dos minigames.", 86)
 local sessionStatus = makeCard(dashboard, "STATUS", "Painel carregado e pronto.", 55)
 
--- Minigames
+-- Minigames: monitoramento local dos textos visíveis, sem controlar o minigame.
 local minigames = makePage("Minigames")
-text(minigames, "ACOMPANHAMENTO DOS MINIGAMES", 24, Theme.accent, 10, true)
-makeToggle(minigames, "Modo treino", "Ativa um lembrete visual de foco durante o treino.", false)
-makeToggle(minigames, "Modo lançamento", "Ativa um lembrete para observar o medidor.", false)
-makeToggle(minigames, "Modo captura", "Ativa um lembrete para acompanhar os comandos direcionais.", false)
-makeCard(minigames, "Como usar", "Ligue o lembrete desejado antes de iniciar. Nesta versão os alternadores controlam apenas o estado do lembrete; não detectam a barra nem executam ações.", 85)
-makeCard(minigames, "Dica", "Faça algumas tentativas observando o ciclo completo e só depois tente acertar o momento.", 68)
+text(minigames, "ASSISTENTES VISUAIS  /  MINIGAMES", 24, Theme.accent, 10, true)
+local miniStates = {
+    training = {enabled=false, status="Aguardando ativação.", keywords={"train","training","treino","practice","precision","precisão","accuracy","timing"}},
+    launch = {enabled=false, status="Aguardando ativação.", keywords={"launch","lançamento","power","força","distance","distância","release","soltar"}},
+    capture = {enabled=false, status="Aguardando ativação.", keywords={"capture","captura","catch","segure","puxe","pull","direction","direção","stability","estabilidade","thumper"}}
+}
+local miniStatusLabels = {}
+local miniLastText = {training="", launch="", capture=""}
+
+local function miniMatches(value, keywords)
+    local lower = string.lower(value)
+    for _, keyword in ipairs(keywords) do
+        if string.find(lower, keyword, 1, true) then return true end
+    end
+    return false
+end
+
+local function inspectMinigameText(object)
+    if not object or not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then return end
+    local value = tostring(object.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if #value < 2 or #value > 140 then return end
+    for id, state in pairs(miniStates) do
+        if state.enabled and miniMatches(value, state.keywords) and value ~= miniLastText[id] then
+            miniLastText[id] = value
+            state.status = "Texto relacionado detectado: " .. value
+            if miniStatusLabels[id] then miniStatusLabels[id].Text = state.status end
+        end
+    end
+end
+
+local function createMiniAssistant(id, title, description)
+    local card = makeCard(minigames, title, description, 91)
+    local status = text(card, miniStates[id].status, 25, Theme.muted, 9, false)
+    status.Position = UDim2.fromOffset(12, 55)
+    status.Size = UDim2.new(1, -24, 0, 27)
+    miniStatusLabels[id] = status
+    local button = makeButton(minigames, "ATIVAR ASSISTENTE", function()
+        local state = miniStates[id]
+        state.enabled = not state.enabled
+        button.Text = state.enabled and "DESATIVAR ASSISTENTE" or "ATIVAR ASSISTENTE"
+        button.BackgroundColor3 = state.enabled and Theme.green or Theme.accent
+        state.status = state.enabled and "Observando textos visíveis na interface..." or "Assistente desligado."
+        status.Text = state.status
+        miniLastText[id] = ""
+        if state.enabled then
+            for _, object in ipairs(playerGui:GetDescendants()) do inspectMinigameText(object) end
+        end
+    end)
+end
+
+createMiniAssistant("training", "01  /  TREINAMENTO", "Acompanha textos visíveis relacionados ao treino e à precisão. Não calcula nem aciona o momento do clique.")
+createMiniAssistant("launch", "02  /  LANÇAMENTO", "Acompanha avisos e textos visíveis relacionados à força e ao lançamento. Não controla a barra.")
+createMiniAssistant("capture", "03  /  CAPTURA", "Acompanha instruções visíveis de captura, direção e estabilidade. Não executa movimentos.")
+playerGui.DescendantAdded:Connect(function(object)
+    task.defer(function()
+        inspectMinigameText(object)
+        if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then
+            object:GetPropertyChangedSignal("Text"):Connect(function()
+                inspectMinigameText(object)
+            end)
+        end
+    end)
+end)
+for _, object in ipairs(playerGui:GetDescendants()) do
+    if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then
+        object:GetPropertyChangedSignal("Text"):Connect(function() inspectMinigameText(object) end)
+    end
+end
+makeCard(minigames, "LIMITAÇÃO DE LEITURA", "O assistente só reconhece palavras que aparecem em textos da interface. Se o minigame mostrar apenas barras, ícones ou animações, ele não consegue interpretar esses elementos nesta versão.", 91)
+makeCard(minigames, "Dica", "Observe algumas tentativas completas para entender o ciclo e identificar os avisos exibidos pelo próprio jogo.", 68)
 
 -- Rare Hunter
 local rare = makePage("Rare Hunter")
