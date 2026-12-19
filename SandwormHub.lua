@@ -1,4 +1,4 @@
--- Luau | SandwormHub.lua | Delta client | Sandworm Hub v1.1
+-- Luau | SandwormHub.lua | Delta client | Sandworm Hub v1.2
 -- Client-side telemetry: character stats, movement and visible world-object discovery.
 
 local Players = game:GetService("Players")
@@ -36,7 +36,7 @@ local header = Instance.new("TextLabel")
 header.Size = UDim2.new(1, -52, 0, 46)
 header.Position = UDim2.fromOffset(12, 0)
 header.BackgroundTransparency = 1
-header.Text = "SANDWORM HUB  |  v1.1"
+header.Text = "SANDWORM HUB  |  v1.2"
 header.TextColor3 = Color3.fromRGB(115, 190, 255)
 header.TextSize = 17
 header.Font = Enum.Font.GothamBold
@@ -125,6 +125,7 @@ local monitorLabels = {}
 local activePage = "Farm"
 local lastScan = 0
 local scanCache = {thumper = {}, worm = {}}
+local scanTotals = {thumper = 0, worm = 0}
 
 local function setStatus(key, text)
     local target = monitorLabels[key]
@@ -147,10 +148,12 @@ local function scanWorld()
         if count > 12000 then break end
         local name = string.lower(object.Name)
         if string.find(name, "thumper", 1, true) then
-            table.insert(found.thumper, object:GetFullName())
+            scanTotals.thumper += 1
+            if #found.thumper < 100 then table.insert(found.thumper, object:GetFullName()) end
         end
         if string.find(name, "worm", 1, true) or string.find(name, "sandworm", 1, true) then
-            table.insert(found.worm, object:GetFullName())
+            scanTotals.worm += 1
+            if #found.worm < 100 then table.insert(found.worm, object:GetFullName()) end
         end
     end
     scanCache = found
@@ -179,12 +182,12 @@ local function updateMonitors()
     end
     if os.clock() - lastScan > 4 then scanWorld() end
     if monitors.Thumper then
-        setStatus("Thumper", "THUMPER SCAN\nVisible name matches: " .. #scanCache.thumper ..
-            "\n" .. (#scanCache.thumper > 0 and table.concat(scanCache.thumper, "\n") or "No named objects found"))
+        setStatus("Thumper", "THUMPER SCAN\nVisible name matches: " .. scanTotals.thumper ..
+            "\n" .. (scanTotals.thumper > 0 and table.concat(scanCache.thumper, "\n") or "No named objects found"))
     end
     if monitors.Catch then
-        setStatus("Catch", "CREATURE SCAN\nVisible name matches: " .. #scanCache.worm ..
-            "\n" .. (#scanCache.worm > 0 and table.concat(scanCache.worm, "\n") or "No named objects found"))
+        setStatus("Catch", "CREATURE SCAN\nVisible name matches: " .. scanTotals.worm ..
+            "\n" .. (scanTotals.worm > 0 and table.concat(scanCache.worm, "\n") or "No named objects found"))
     end
 end
 
@@ -225,7 +228,7 @@ local function showWorms()
         scanWorld()
         clear()
         label("CREATURE SCAN RESULTS")
-        label("Matches: " .. #scanCache.worm)
+        label("Matches: " .. scanTotals.worm)
         for i, path in ipairs(scanCache.worm) do
             if i > 80 then label("Results limited to 80 entries.") break end
             label(path, 38)
@@ -267,7 +270,7 @@ local function showSettings()
         showSettings()
     end)
     button("Close Hub", function() gui:Destroy() end)
-    label("Version 1.1 • Client telemetry")
+    label("Version 1.2 • Client telemetry")
 end
 
 local pages = {
@@ -316,9 +319,16 @@ UserInputService.InputEnded:Connect(function(input)
     end
 end)
 
-local updateConnection = RunService.Heartbeat:Connect(function()
-    if not gui.Parent then updateConnection:Disconnect() return end
-    if next(monitors) and (monitors.Training or monitors.Launch or monitors.Thumper or monitors.Catch) then
+local updateConnection
+local lastUiUpdate = 0
+updateConnection = RunService.Heartbeat:Connect(function()
+    if not gui.Parent then
+        if updateConnection then updateConnection:Disconnect() end
+        return
+    end
+    local active = monitors.Training or monitors.Launch or monitors.Thumper or monitors.Catch
+    if active and os.clock() - lastUiUpdate >= 0.5 then
+        lastUiUpdate = os.clock()
         updateMonitors()
     end
 end)
@@ -329,4 +339,4 @@ player.CharacterAdded:Connect(function()
 end)
 
 showFarm()
-print("[Sandworm Hub] v1.1 loaded: client monitors ready")
+print("[Sandworm Hub] v1.2 loaded: optimized client monitors ready")
