@@ -387,7 +387,8 @@ local function createMiniAssistant(id, title, description)
     status.Position = UDim2.fromOffset(12, 55)
     status.Size = UDim2.new(1, -24, 0, 27)
     miniStatusLabels[id] = status
-    local button = makeButton(minigames, "ATIVAR ASSISTENTE", function()
+    local button
+    button = makeButton(minigames, "ATIVAR ASSISTENTE", function()
         local state = miniStates[id]
         state.enabled = not state.enabled
         button.Text = state.enabled and "DESATIVAR ASSISTENTE" or "ATIVAR ASSISTENTE"
@@ -403,7 +404,65 @@ end
 
 createMiniAssistant("training", "01  /  TREINAMENTO", "Acompanha textos visíveis relacionados ao treino e à precisão. Não calcula nem aciona o momento do clique.")
 createMiniAssistant("launch", "02  /  LANÇAMENTO", "Acompanha avisos e textos visíveis relacionados à força e ao lançamento. Não controla a barra.")
+
 createMiniAssistant("capture", "03  /  CAPTURA", "Acompanha instruções visíveis de captura, direção e estabilidade. Não executa movimentos.")
+
+-- Leitor geométrico local: procura elementos GUI que mudam de posição.
+local motionEnabled = false
+local motionCard = makeCard(minigames, "LEITURA DE MOVIMENTO  /  TREINO", "Procura elementos de interface que se deslocam enquanto o minigame está aberto. É uma leitura exploratória, não um detector garantido da barra.", 112)
+local motionStatus = text(motionCard, "Monitor desligado.", 18, Theme.muted, 9, false)
+motionStatus.Position = UDim2.fromOffset(12, 29)
+local motionResult = text(motionCard, "Nenhum elemento analisado.", 42, Theme.text, 9, true)
+motionResult.Position = UDim2.fromOffset(12, 52)
+motionResult.Size = UDim2.new(1, -24, 0, 50)
+motionResult.TextYAlignment = Enum.TextYAlignment.Top
+
+local motionButton
+motionButton = makeButton(minigames, "INICIAR LEITURA DE MOVIMENTO", function()
+    motionEnabled = not motionEnabled
+    motionButton.Text = motionEnabled and "PARAR LEITURA DE MOVIMENTO" or "INICIAR LEITURA DE MOVIMENTO"
+    motionButton.BackgroundColor3 = motionEnabled and Theme.green or Theme.accent
+    motionStatus.Text = motionEnabled and "Procurando elementos móveis..." or "Monitor desligado."
+    if motionEnabled then
+        task.spawn(function()
+            local previousPositions = {}
+            while motionEnabled and gui.Parent do
+                local bestName, bestParent, bestDelta = nil, nil, 0
+                for _, object in ipairs(playerGui:GetDescendants()) do
+                    if object:IsA("GuiObject") and object.Visible then
+                        local ok, pos, size = pcall(function()
+                            return object.AbsolutePosition, object.AbsoluteSize
+                        end)
+                        if ok and size.X >= 5 and size.Y >= 5 and size.X <= 650 and size.Y <= 300 then
+                            local key = object:GetFullName()
+                            local previous = previousPositions[key]
+                            if previous then
+                                local delta = (pos - previous).Magnitude
+                                if delta > bestDelta then
+                                    bestName = object.Name
+                                    bestParent = object.Parent and object.Parent.Name or "?"
+                                    bestDelta = delta
+                                end
+                            end
+                            previousPositions[key] = pos
+                        end
+                    end
+                end
+                if bestName and bestDelta >= 1.5 then
+                    motionResult.Text = string.format("Elemento móvel: %s\\nContêiner: %s  •  %.1f px", bestName, bestParent, bestDelta)
+                    motionStatus.Text = "Movimento detectado na interface."
+                else
+                    motionResult.Text = "Nenhum movimento claro. Abra o minigame de treino."
+                    motionStatus.Text = "Procurando elementos móveis..."
+                end
+                task.wait(0.15)
+            end
+        end)
+    else
+        motionResult.Text = "Leitura pausada."
+    end
+end)
+
 playerGui.DescendantAdded:Connect(function(object)
     task.defer(function()
         inspectMinigameText(object)
