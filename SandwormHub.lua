@@ -416,6 +416,89 @@ makeButton(events, "REGISTRAR EVENTO", function()
 end)
 makeToggle(events, "Lembrete de bônus", "Lembre-se de conferir os bônus mostrados pelo próprio jogo.", false)
 makeToggle(events, "Lembrete de eventos", "Lembrete para observar eventos ativos e seus avisos.", false)
+
+-- Event Detector: monitora somente textos que já estão visíveis na interface do cliente.
+local eventDetectorEnabled = false
+local eventDetectorButton
+local eventDetectorStatus
+local lastEventText = ""
+local lastEventState = ""
+local eventConnections = {}
+local eventKeywords = {
+    "event", "evento", "active", "started", "starting", "ended", "finished",
+    "terminou", "começou", "iniciou", "acabou", "chuva", "volcano", "vulcão",
+    "show", "coin rain", "rain", "bonus", "bônus", "x2", "double"
+}
+local endKeywords = {"ended", "finished", "terminou", "acabou", "event over", "evento encerrado", "finished!"}
+
+local function notifyEvent(title, message)
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = title,
+            Text = message,
+            Duration = 5
+        })
+    end)
+end
+
+local function containsAny(value, words)
+    local lower = string.lower(value)
+    for _, word in ipairs(words) do
+        if string.find(lower, word, 1, true) then return true end
+    end
+    return false
+end
+
+local function inspectEventText(object)
+    if not eventDetectorEnabled or not object or not object:IsA("TextLabel") and not object:IsA("TextButton") and not object:IsA("TextBox") then return end
+    local value = tostring(object.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if #value < 3 or #value > 180 or not containsAny(value, eventKeywords) then return end
+    if value == lastEventText then return end
+
+    lastEventText = value
+    if containsAny(value, endKeywords) then
+        lastEventState = "Evento encerrado: " .. value
+        if eventDetectorStatus then eventDetectorStatus.Text = lastEventState end
+        notifyEvent("Sandworm Hub • Evento", value)
+    else
+        lastEventState = "Aviso detectado: " .. value
+        if eventDetectorStatus then eventDetectorStatus.Text = lastEventState end
+        notifyEvent("Sandworm Hub • Aviso de evento", value)
+    end
+end
+
+local detectorCard = makeCard(events, "DETECTOR DE EVENTOS", "Monitora textos de aviso presentes na interface do jogo. Não lê dados privados do servidor.", 92)
+eventDetectorStatus = text(detectorCard, "Detector desligado.", 27, Theme.muted, 9, false)
+eventDetectorStatus.Position = UDim2.fromOffset(12, 53)
+eventDetectorStatus.Size = UDim2.new(1, -24, 0, 30)
+
+eventDetectorButton = makeButton(events, "ATIVAR DETECTOR", function()
+    eventDetectorEnabled = not eventDetectorEnabled
+    eventDetectorButton.Text = eventDetectorEnabled and "DESATIVAR DETECTOR" or "ATIVAR DETECTOR"
+    eventDetectorButton.BackgroundColor3 = eventDetectorEnabled and Theme.green or Theme.accent
+    eventDetectorStatus.Text = eventDetectorEnabled and "Monitorando avisos visíveis na interface..." or "Detector desligado."
+    if eventDetectorEnabled then
+        lastEventText = ""
+        for _, object in ipairs(playerGui:GetDescendants()) do inspectEventText(object) end
+    end
+end)
+
+playerGui.DescendantAdded:Connect(function(object)
+    if eventDetectorEnabled then
+        task.defer(function() inspectEventText(object) end)
+    end
+end)
+
+local function bindTextObject(object)
+    if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then
+        object:GetPropertyChangedSignal("Text"):Connect(function()
+            inspectEventText(object)
+        end)
+    end
+end
+for _, object in ipairs(playerGui:GetDescendants()) do bindTextObject(object) end
+playerGui.DescendantAdded:Connect(bindTextObject)
+
 makeCard(events, "Sem manipulação de sorte", "O hub não aumenta sorte nem prevê resultados aleatórios. Registre apenas bônus que você realmente vê no jogo.", 75)
 
 -- Inventory notes
