@@ -142,6 +142,7 @@ end
 
 local function scanWorld()
     local found = {thumper = {}, worm = {}}
+    scanTotals = {thumper = 0, worm = 0}
     local count = 0
     for _, object in ipairs(Workspace:GetDescendants()) do
         count += 1
@@ -212,6 +213,7 @@ local function showFarm()
         monitorLabels[name] = label(name:upper() .. "\nMonitor stopped", 62)
         if monitors[name] then monitorLabels[name].TextColor3 = Color3.fromRGB(115, 220, 155) end
     end
+    updateMonitors()
     button("Refresh world scan", function()
         scanWorld()
         updateMonitors()
