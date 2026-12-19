@@ -12,12 +12,12 @@ local previous = playerGui:FindFirstChild("SandwormHub")
 if previous then previous:Destroy() end
 
 local Theme = {
-    bg = Color3.fromRGB(12, 16, 25),
-    surface = Color3.fromRGB(20, 27, 40),
-    card = Color3.fromRGB(27, 36, 52),
-    raised = Color3.fromRGB(36, 47, 66),
-    accent = Color3.fromRGB(67, 190, 255),
-    accent2 = Color3.fromRGB(105, 129, 255),
+    bg = Color3.fromRGB(14, 17, 24),
+    surface = Color3.fromRGB(22, 27, 36),
+    card = Color3.fromRGB(29, 35, 45),
+    raised = Color3.fromRGB(42, 49, 61),
+    accent = Color3.fromRGB(236, 174, 83),
+    accent2 = Color3.fromRGB(192, 126, 55),
     text = Color3.fromRGB(241, 246, 255),
     muted = Color3.fromRGB(151, 166, 190),
     green = Color3.fromRGB(77, 215, 153),
@@ -54,8 +54,8 @@ local gui = create("ScreenGui", {
 local camera = workspace.CurrentCamera
 local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
 local compact = viewport.X < 520
-local panelWidth = math.min(compact and 365 or 430, math.max(300, viewport.X - 24))
-local panelHeight = math.min(compact and 500 or 560, math.max(360, viewport.Y - 50))
+local panelWidth = math.min(compact and 390 or 480, math.max(330, viewport.X - 18))
+local panelHeight = math.min(compact and 540 or 610, math.max(390, viewport.Y - 32))
 
 local main = create("Frame", {
     Name = "Main",
@@ -65,12 +65,19 @@ local main = create("Frame", {
     BorderSizePixel = 0,
     ClipsDescendants = true
 }, gui)
-round(main, 16)
-outline(main, Theme.accent, 0.48)
+round(main, 18)
+outline(main, Theme.accent, 0.28)
+create("UIGradient", {
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 23, 31)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 13, 19))
+    }),
+    Rotation = 135
+}, main)
 
 local header = create("Frame", {
     Name = "Header",
-    Size = UDim2.new(1, 0, 0, 58),
+    Size = UDim2.new(1, 0, 0, 66),
     BackgroundColor3 = Theme.surface,
     BorderSizePixel = 0
 }, main)
@@ -83,9 +90,9 @@ create("Frame", {
 
 local brand = create("TextLabel", {
     BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(16, 7),
-    Size = UDim2.new(1, -112, 0, 25),
-    Text = "SANDWORM HUB",
+    Position = UDim2.fromOffset(18, 8),
+    Size = UDim2.new(1, -112, 0, 27),
+    Text = "SANDWORM  /  HUB",
     TextColor3 = Theme.text,
     Font = Enum.Font.GothamBlack,
     TextSize = 16,
@@ -94,9 +101,9 @@ local brand = create("TextLabel", {
 
 create("TextLabel", {
     BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(17, 31),
-    Size = UDim2.new(1, -115, 0, 17),
-    Text = "CATCH A SANDWORM  •  SESSION TOOLS",
+    Position = UDim2.fromOffset(19, 36),
+    Size = UDim2.new(1, -115, 0, 16),
+    Text = "FIELD COMPANION  •  BUILD 02",
     TextColor3 = Theme.muted,
     Font = Enum.Font.Gotham,
     TextSize = 9,
@@ -129,27 +136,27 @@ round(closeButton, 9)
 
 local nav = create("ScrollingFrame", {
     Name = "Navigation",
-    Position = UDim2.fromOffset(10, 68),
-    Size = UDim2.new(1, -20, 0, 38),
+    Position = UDim2.fromOffset(9, 78),
+    Size = UDim2.new(0, 92, 1, -88),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
     ScrollBarThickness = 0,
-    ScrollingDirection = Enum.ScrollingDirection.X,
+    ScrollingDirection = Enum.ScrollingDirection.Y,
     CanvasSize = UDim2.new()
 }, main)
 local navLayout = create("UIListLayout", {
-    FillDirection = Enum.FillDirection.Horizontal,
-    Padding = UDim.new(0, 6),
+    FillDirection = Enum.FillDirection.Vertical,
+    Padding = UDim.new(0, 8),
     SortOrder = Enum.SortOrder.LayoutOrder
 }, nav)
 navLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    nav.CanvasSize = UDim2.fromOffset(navLayout.AbsoluteContentSize.X + 4, 0)
+    nav.CanvasSize = UDim2.fromOffset(0, navLayout.AbsoluteContentSize.Y + 4)
 end)
 
 local contentArea = create("Frame", {
     Name = "Content",
-    Position = UDim2.fromOffset(12, 115),
-    Size = UDim2.new(1, -24, 1, -127),
+    Position = UDim2.fromOffset(111, 78),
+    Size = UDim2.new(1, -123, 1, -90),
     BackgroundTransparency = 1
 }, main)
 
@@ -199,7 +206,15 @@ local function makeCard(parent, title, description, height)
         BackgroundColor3 = Theme.card,
         BorderSizePixel = 0
     }, parent)
-    round(frame, 11)
+    round(frame, 13)
+    outline(frame, Theme.accent, 0.91)
+    local stripe = create("Frame", {
+        Size = UDim2.new(0, 3, 1, -18),
+        Position = UDim2.fromOffset(0, 9),
+        BackgroundColor3 = Theme.accent,
+        BorderSizePixel = 0
+    }, frame)
+    round(stripe, 3)
     local titleLabel = text(frame, title, 22, Theme.text, 12, true)
     titleLabel.Name = "Title"
     titleLabel.Position = UDim2.fromOffset(12, 7)
@@ -375,7 +390,7 @@ makeButton(rare, "ADICIONAR AO CATÁLOGO", function()
     })
     wormCountValue.Text = tostring(#rareRecords)
     updateRareCard()
-    sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Criatura adicionada ao catálogo desta sessão."
+    sessionStatus:FindFirstChild("Description").Text = "Criatura adicionada ao catálogo desta sessão."
 end)
 makeCard(rare, "Observação", "O catálogo é manual e temporário: os registros ficam na interface enquanto ela estiver aberta.", 65)
 
@@ -388,7 +403,7 @@ local eventLogCard = makeCard(events, "Último evento registrado", "Nenhum event
 local eventRecords = {}
 makeButton(events, "REGISTRAR EVENTO", function()
     if eventName.Text == "" then
-        sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Digite o nome do evento antes de salvar."
+        sessionStatus:FindFirstChild("Description").Text = "Digite o nome do evento antes de salvar."
         return
     end
     table.insert(eventRecords, eventName.Text .. (eventDetails.Text ~= "" and " — " .. eventDetails.Text or ""))
@@ -397,7 +412,7 @@ makeButton(events, "REGISTRAR EVENTO", function()
     for i = math.max(1, #eventRecords - 2), #eventRecords do table.insert(labels, eventRecords[i]) end
     local desc = eventLogCard:FindFirstChild("Description")
     if desc then desc.Text = table.concat(labels, "\n") end
-    sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Evento registrado nesta sessão."
+    sessionStatus:FindFirstChild("Description").Text = "Evento registrado nesta sessão."
 end)
 makeToggle(events, "Lembrete de bônus", "Lembre-se de conferir os bônus mostrados pelo próprio jogo.", false)
 makeToggle(events, "Lembrete de eventos", "Lembrete para observar eventos ativos e seus avisos.", false)
@@ -413,7 +428,7 @@ local inventoryCard = makeCard(inventory, "Último registro", "Nenhum item regis
 local inventoryRecords = {}
 makeButton(inventory, "SALVAR REGISTRO", function()
     if inventoryName.Text == "" then
-        sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Digite o nome do item antes de salvar."
+        sessionStatus:FindFirstChild("Description").Text = "Digite o nome do item antes de salvar."
         return
     end
     local record = inventoryName.Text .. " • " .. (inventoryAction.Text ~= "" and inventoryAction.Text or "ação não informada")
@@ -421,7 +436,7 @@ makeButton(inventory, "SALVAR REGISTRO", function()
     table.insert(inventoryRecords, record)
     local desc = inventoryCard:FindFirstChild("Description")
     if desc then desc.Text = record end
-    sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Registro de inventário salvo nesta sessão."
+    sessionStatus:FindFirstChild("Description").Text = "Registro de inventário salvo nesta sessão."
 end)
 makeCard(inventory, "Nota", "Esta ferramenta organiza suas anotações. Ela não equipa, vende ou guarda criaturas automaticamente.", 70)
 
@@ -445,12 +460,13 @@ end
 for _, item in ipairs(tabNames) do
     local button = create("TextButton", {
         Name = item.id,
-        Size = UDim2.fromOffset(item.id == "Rare Hunter" and 91 or (item.id == "Minigames" and 86 or 76), 34),
+        Size = UDim2.new(1, -4, 0, item.id == "Rare Hunter" and 48 or 42),
         BackgroundColor3 = Theme.card,
         Text = item.title,
         TextColor3 = Theme.muted,
         Font = Enum.Font.GothamBold,
         TextSize = 9,
+        TextWrapped = true,
         BorderSizePixel = 0
     }, nav)
     round(button, 9)
@@ -510,7 +526,7 @@ minimizeButton.MouseButton1Click:Connect(function()
     minimized = not minimized
     nav.Visible = not minimized
     contentArea.Visible = not minimized
-    main.Size = minimized and UDim2.fromOffset(panelWidth, 58) or UDim2.fromOffset(panelWidth, panelHeight)
+    main.Size = minimized and UDim2.fromOffset(panelWidth, 66) or UDim2.fromOffset(panelWidth, panelHeight)
     minimizeButton.Text = minimized and "+" or "—"
 end)
 
@@ -537,4 +553,4 @@ task.spawn(function()
     end
 end)
 
-text(dashboard, "BUILD 01  •  INTERFACE + TRACKER LOCAL", 19, Theme.muted, 9, true)
+text(dashboard, "BUILD 02  •  FIELD COMPANION", 19, Theme.muted, 9, true)
