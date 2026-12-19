@@ -200,9 +200,12 @@ local function makeCard(parent, title, description, height)
         BorderSizePixel = 0
     }, parent)
     round(frame, 11)
-    text(frame, title, 22, Theme.text, 12, true).Position = UDim2.fromOffset(12, 7)
+    local titleLabel = text(frame, title, 22, Theme.text, 12, true)
+    titleLabel.Name = "Title"
+    titleLabel.Position = UDim2.fromOffset(12, 7)
     if description then
         local desc = text(frame, description, height and height - 31 or 35, Theme.muted, 10, false)
+        desc.Name = "Description"
         desc.Position = UDim2.fromOffset(12, 29)
         desc.Size = UDim2.new(1, -24, 0, height and height - 34 or 35)
         desc.TextYAlignment = Enum.TextYAlignment.Top
@@ -355,13 +358,13 @@ local function updateRareCard()
         local r = rareRecords[i]
         table.insert(lines, r.name .. " • " .. r.rarity .. " • " .. r.mutation .. " • " .. r.size)
     end
-    local desc = rareResult:FindFirstChildWhichIsA("TextLabel")
+    local desc = rareResult:FindFirstChild("Description")
     if desc then desc.Text = #rareRecords == 0 and "Nenhuma criatura adicionada nesta sessão." or table.concat(lines, "\n") end
 end
 makeButton(rare, "ADICIONAR AO CATÁLOGO", function()
     local name = rareName.Text
     if name == "" then
-        sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Digite o nome da criatura antes de salvar."
+        sessionStatus:FindFirstChild("Description").Text = "Digite o nome da criatura antes de salvar."
         return
     end
     table.insert(rareRecords, {
@@ -373,7 +376,7 @@ makeButton(rare, "ADICIONAR AO CATÁLOGO", function()
     wormCountValue.Text = tostring(#rareRecords)
     updateRareCard()
     sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Criatura adicionada ao catálogo desta sessão."
-end end)
+end)
 makeCard(rare, "Observação", "O catálogo é manual e temporário: os registros ficam na interface enquanto ela estiver aberta.", 65)
 
 -- Events and luck
@@ -392,10 +395,10 @@ makeButton(events, "REGISTRAR EVENTO", function()
     eventCountValue.Text = tostring(#eventRecords)
     local labels = {}
     for i = math.max(1, #eventRecords - 2), #eventRecords do table.insert(labels, eventRecords[i]) end
-    local desc = eventLogCard:FindFirstChildWhichIsA("TextLabel")
+    local desc = eventLogCard:FindFirstChild("Description")
     if desc then desc.Text = table.concat(labels, "\n") end
     sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Evento registrado nesta sessão."
-end end)
+end)
 makeToggle(events, "Lembrete de bônus", "Lembre-se de conferir os bônus mostrados pelo próprio jogo.", false)
 makeToggle(events, "Lembrete de eventos", "Lembrete para observar eventos ativos e seus avisos.", false)
 makeCard(events, "Sem manipulação de sorte", "O hub não aumenta sorte nem prevê resultados aleatórios. Registre apenas bônus que você realmente vê no jogo.", 75)
@@ -416,10 +419,10 @@ makeButton(inventory, "SALVAR REGISTRO", function()
     local record = inventoryName.Text .. " • " .. (inventoryAction.Text ~= "" and inventoryAction.Text or "ação não informada")
     if inventoryNotes.Text ~= "" then record = record .. " — " .. inventoryNotes.Text end
     table.insert(inventoryRecords, record)
-    local desc = inventoryCard:FindFirstChildWhichIsA("TextLabel")
+    local desc = inventoryCard:FindFirstChild("Description")
     if desc then desc.Text = record end
     sessionStatus:FindFirstChildWhichIsA("TextLabel").Text = "Registro de inventário salvo nesta sessão."
-end end)
+end)
 makeCard(inventory, "Nota", "Esta ferramenta organiza suas anotações. Ela não equipa, vende ou guarda criaturas automaticamente.", 70)
 
 local tabNames = {
