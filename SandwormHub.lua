@@ -1,227 +1,332 @@
--- Sandworm Hub v1.0
--- Luau | Client | Delta-compatible UI core
--- Interface and local controls only; no server-side game manipulation.
+-- Luau | SandwormHub.lua | Delta client | Sandworm Hub v1.1
+-- Client-side telemetry: character stats, movement and visible world-object discovery.
 
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
-local Player = Players.LocalPlayer
-if not Player then
-    error("[Sandworm Hub] LocalPlayer unavailable")
-end
+local player = Players.LocalPlayer
+if not player then error("[Sandworm Hub] LocalPlayer unavailable") end
 
 local old = CoreGui:FindFirstChild("SandwormHub")
-if old then
-    old:Destroy()
-end
+if old then old:Destroy() end
 
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "SandwormHub"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local gui = Instance.new("ScreenGui")
+gui.Name = "SandwormHub"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local ok = pcall(function() gui.Parent = CoreGui end)
+if not ok or not gui.Parent then gui.Parent = player:WaitForChild("PlayerGui") end
 
-local parentOk = pcall(function()
-    ScreenGui.Parent = CoreGui
-end)
-if not parentOk or not ScreenGui.Parent then
-    ScreenGui.Parent = Player:WaitForChild("PlayerGui")
-end
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.fromOffset(350, 430)
+main.Position = UDim2.new(0.5, -175, 0.5, -215)
+main.BackgroundColor3 = Color3.fromRGB(19, 23, 33)
+main.BorderSizePixel = 0
+main.Parent = gui
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
+local stroke = Instance.new("UIStroke", main)
+stroke.Color = Color3.fromRGB(65, 145, 225)
+stroke.Thickness = 1.5
 
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.fromOffset(340, 390)
-Main.Position = UDim2.new(0.5, -170, 0.5, -195)
-Main.BackgroundColor3 = Color3.fromRGB(20, 23, 32)
-Main.BorderSizePixel = 0
-Main.Parent = ScreenGui
+local header = Instance.new("TextLabel")
+header.Size = UDim2.new(1, -52, 0, 46)
+header.Position = UDim2.fromOffset(12, 0)
+header.BackgroundTransparency = 1
+header.Text = "SANDWORM HUB  |  v1.1"
+header.TextColor3 = Color3.fromRGB(115, 190, 255)
+header.TextSize = 17
+header.Font = Enum.Font.GothamBold
+header.TextXAlignment = Enum.TextXAlignment.Left
+header.Parent = main
 
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(32, 30)
+close.Position = UDim2.new(1, -42, 0, 8)
+close.BackgroundColor3 = Color3.fromRGB(135, 55, 65)
+close.Text = "X"
+close.TextColor3 = Color3.new(1, 1, 1)
+close.Font = Enum.Font.GothamBold
+close.TextSize = 14
+close.Parent = main
+Instance.new("UICorner", close).CornerRadius = UDim.new(0, 7)
 
-local Stroke = Instance.new("UIStroke")
-Stroke.Color = Color3.fromRGB(70, 130, 210)
-Stroke.Thickness = 1.5
-Stroke.Parent = Main
+local tabs = Instance.new("Frame")
+tabs.Size = UDim2.new(1, -20, 0, 34)
+tabs.Position = UDim2.fromOffset(10, 48)
+tabs.BackgroundTransparency = 1
+tabs.Parent = main
+local tabLayout = Instance.new("UIListLayout", tabs)
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Padding = UDim.new(0, 5)
+tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 
-local Header = Instance.new("TextLabel")
-Header.Name = "Header"
-Header.Size = UDim2.new(1, -20, 0, 45)
-Header.Position = UDim2.fromOffset(10, 0)
-Header.BackgroundTransparency = 1
-Header.Text = "SANDWORM HUB"
-Header.TextColor3 = Color3.fromRGB(100, 180, 255)
-Header.TextSize = 21
-Header.Font = Enum.Font.GothamBold
-Header.Parent = Main
+local content = Instance.new("ScrollingFrame")
+content.Name = "Content"
+content.Size = UDim2.new(1, -20, 1, -94)
+content.Position = UDim2.fromOffset(10, 88)
+content.BackgroundColor3 = Color3.fromRGB(27, 32, 45)
+content.BorderSizePixel = 0
+content.ScrollBarThickness = 4
+content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+content.CanvasSize = UDim2.new()
+content.Parent = main
+Instance.new("UICorner", content).CornerRadius = UDim.new(0, 8)
+local list = Instance.new("UIListLayout", content)
+list.Padding = UDim.new(0, 6)
+list.SortOrder = Enum.SortOrder.LayoutOrder
+local padding = Instance.new("UIPadding", content)
+padding.PaddingTop = UDim.new(0, 9)
+padding.PaddingBottom = UDim.new(0, 9)
+padding.PaddingLeft = UDim.new(0, 8)
+padding.PaddingRight = UDim.new(0, 8)
 
-local Tabs = Instance.new("Frame")
-Tabs.Size = UDim2.new(1, -20, 0, 35)
-Tabs.Position = UDim2.fromOffset(10, 50)
-Tabs.BackgroundTransparency = 1
-Tabs.Parent = Main
-
-local TabLayout = Instance.new("UIListLayout")
-TabLayout.FillDirection = Enum.FillDirection.Horizontal
-TabLayout.Padding = UDim.new(0, 5)
-TabLayout.Parent = Tabs
-
-local Content = Instance.new("ScrollingFrame")
-Content.Name = "Content"
-Content.Size = UDim2.new(1, -20, 1, -105)
-Content.Position = UDim2.fromOffset(10, 95)
-Content.BackgroundColor3 = Color3.fromRGB(27, 31, 43)
-Content.BorderSizePixel = 0
-Content.ScrollBarThickness = 3
-Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
-Content.CanvasSize = UDim2.new()
-Content.Parent = Main
-
-Instance.new("UICorner", Content).CornerRadius = UDim.new(0, 8)
-
-local Layout = Instance.new("UIListLayout")
-Layout.Padding = UDim.new(0, 7)
-Layout.Parent = Content
-
-local Padding = Instance.new("UIPadding")
-Padding.PaddingTop = UDim.new(0, 8)
-Padding.PaddingLeft = UDim.new(0, 8)
-Padding.PaddingRight = UDim.new(0, 8)
-Padding.Parent = Content
-
-local function clearContent()
-    for _, child in ipairs(Content:GetChildren()) do
-        if child:IsA("TextButton") or child:IsA("TextLabel") then
+local function clear()
+    for _, child in ipairs(content:GetChildren()) do
+        if child:IsA("GuiObject") and child ~= list and child ~= padding then
             child:Destroy()
         end
     end
 end
 
-local function addLabel(text)
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -5, 0, 32)
-    label.BackgroundTransparency = 1
-    label.Text = text
-    label.TextColor3 = Color3.fromRGB(230, 235, 245)
-    label.TextSize = 13
-    label.Font = Enum.Font.GothamMedium
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = Content
-    return label
+local function label(text, height)
+    local item = Instance.new("TextLabel")
+    item.Size = UDim2.new(1, -4, 0, height or 32)
+    item.BackgroundTransparency = 1
+    item.Text = text
+    item.TextColor3 = Color3.fromRGB(225, 232, 243)
+    item.TextSize = 13
+    item.Font = Enum.Font.Gotham
+    item.TextWrapped = true
+    item.TextXAlignment = Enum.TextXAlignment.Left
+    item.Parent = content
+    return item
 end
 
-local function addButton(text, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, -5, 0, 38)
-    button.BackgroundColor3 = Color3.fromRGB(42, 53, 73)
-    button.Text = text
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.TextSize = 13
-    button.Font = Enum.Font.GothamSemibold
-    button.Parent = Content
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
-    button.Activated:Connect(callback)
-    return button
+local function button(text, callback)
+    local item = Instance.new("TextButton")
+    item.Size = UDim2.new(1, -4, 0, 38)
+    item.BackgroundColor3 = Color3.fromRGB(43, 59, 82)
+    item.Text = text
+    item.TextColor3 = Color3.new(1, 1, 1)
+    item.TextSize = 13
+    item.Font = Enum.Font.GothamSemibold
+    item.Parent = content
+    Instance.new("UICorner", item).CornerRadius = UDim.new(0, 7)
+    item.Activated:Connect(callback)
+    return item
 end
 
-local pages = {}
+local monitors = {Training = false, Launch = false, Thumper = false, Catch = false}
+local monitorLabels = {}
+local activePage = "Farm"
+local lastScan = 0
+local scanCache = {thumper = {}, worm = {}}
 
-pages.Farm = function()
-    addLabel("AUTOMATION MODULES")
-    addButton("Training Monitor", function()
-        print("[Sandworm Hub] Training monitor selected")
-    end)
-    addButton("Launch Monitor", function()
-        print("[Sandworm Hub] Launch monitor selected")
-    end)
-    addButton("Thumper Monitor", function()
-        print("[Sandworm Hub] Thumper monitor selected")
-    end)
-    addButton("Catch Monitor", function()
-        print("[Sandworm Hub] Catch monitor selected")
-    end)
+local function setStatus(key, text)
+    local target = monitorLabels[key]
+    if target and target.Parent then target.Text = text end
 end
 
-pages.Worms = function()
-    addLabel("CREATURE COLLECTION")
-    addButton("View Collection", function()
-        print("[Sandworm Hub] Collection selected")
-    end)
-    addButton("Rarity Filter", function()
-        print("[Sandworm Hub] Rarity filter selected")
-    end)
+local function getCharacter()
+    local character = player.Character
+    if not character then return nil end
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local root = character:FindFirstChild("HumanoidRootPart")
+    return character, humanoid, root
 end
 
-pages.Luck = function()
-    addLabel("LUCK CONFIGURATION")
-    addButton("View Drop Probabilities", function()
-        print("[Sandworm Hub] Probability monitor selected")
-    end)
+local function scanWorld()
+    local found = {thumper = {}, worm = {}}
+    local count = 0
+    for _, object in ipairs(Workspace:GetDescendants()) do
+        count += 1
+        if count > 12000 then break end
+        local name = string.lower(object.Name)
+        if string.find(name, "thumper", 1, true) then
+            table.insert(found.thumper, object:GetFullName())
+        end
+        if string.find(name, "worm", 1, true) or string.find(name, "sandworm", 1, true) then
+            table.insert(found.worm, object:GetFullName())
+        end
+    end
+    scanCache = found
+    lastScan = os.clock()
 end
 
-pages.Settings = function()
-    addLabel("HUB SETTINGS")
-    addButton("Close Hub", function()
-        ScreenGui:Destroy()
-    end)
-end
-
-local function openPage(name)
-    clearContent()
-    local page = pages[name]
-    if page then
-        page()
+local function updateMonitors()
+    local _, humanoid, root = getCharacter()
+    if monitors.Training then
+        if humanoid then
+            setStatus("Training", string.format("TRAINING\nHealth: %.0f / %.0f\nWalkSpeed: %.1f\nJumpPower: %.1f\nState: %s",
+                humanoid.Health, humanoid.MaxHealth, humanoid.WalkSpeed,
+                humanoid.JumpPower, tostring(humanoid:GetState())))
+        else
+            setStatus("Training", "TRAINING\nWaiting for character...")
+        end
+    end
+    if monitors.Launch then
+        if root then
+            local velocity = root.AssemblyLinearVelocity
+            setStatus("Launch", string.format("LAUNCH\nPosition: %.1f, %.1f, %.1f\nVelocity: %.1f studs/s",
+                root.Position.X, root.Position.Y, root.Position.Z, velocity.Magnitude))
+        else
+            setStatus("Launch", "LAUNCH\nWaiting for character...")
+        end
+    end
+    if os.clock() - lastScan > 4 then scanWorld() end
+    if monitors.Thumper then
+        setStatus("Thumper", "THUMPER SCAN\nVisible name matches: " .. #scanCache.thumper ..
+            "\n" .. (#scanCache.thumper > 0 and table.concat(scanCache.thumper, "\n") or "No named objects found"))
+    end
+    if monitors.Catch then
+        setStatus("Catch", "CREATURE SCAN\nVisible name matches: " .. #scanCache.worm ..
+            "\n" .. (#scanCache.worm > 0 and table.concat(scanCache.worm, "\n") or "No named objects found"))
     end
 end
 
-for name in pairs(pages) do
+local function toggleMonitor(name)
+    monitors[name] = not monitors[name]
+    updateMonitors()
+    local target = monitorLabels[name]
+    if target and target.Parent then
+        target.TextColor3 = monitors[name] and Color3.fromRGB(115, 220, 155) or Color3.fromRGB(225, 232, 243)
+    end
+end
+
+local function showFarm()
+    clear()
+    monitorLabels = {}
+    label("CLIENT MONITORS  •  Tap a button to start or stop")
+    for _, name in ipairs({"Training", "Launch", "Thumper", "Catch"}) do
+        button((monitors[name] and "STOP " or "START ") .. name .. " Monitor", function()
+            toggleMonitor(name)
+            showFarm()
+        end)
+        monitorLabels[name] = label(name:upper() .. "\nMonitor stopped", 62)
+        if monitors[name] then monitorLabels[name].TextColor3 = Color3.fromRGB(115, 220, 155) end
+    end
+    button("Refresh world scan", function()
+        scanWorld()
+        updateMonitors()
+        label("Scan refreshed at " .. os.date("%H:%M:%S"))
+    end)
+end
+
+local function showWorms()
+    clear()
+    monitorLabels = {}
+    label("CREATURE DISCOVERY")
+    label("Client-visible objects whose names contain 'worm' or 'sandworm' are listed below.", 48)
+    button("Scan visible workspace", function()
+        scanWorld()
+        clear()
+        label("CREATURE SCAN RESULTS")
+        label("Matches: " .. #scanCache.worm)
+        for i, path in ipairs(scanCache.worm) do
+            if i > 80 then label("Results limited to 80 entries.") break end
+            label(path, 38)
+        end
+    end)
+end
+
+local function showLuck()
+    clear()
+    monitorLabels = {}
+    label("LUCK / DROP INFORMATION")
+    label("The client does not expose authoritative server drop rates automatically.", 52)
+    label("This page reports only visible local attributes when the game exposes them.")
+    button("Inspect player luck attributes", function()
+        clear()
+        label("LOCAL ATTRIBUTE INSPECTION")
+        local character = player.Character
+        local sources = {player}
+        if character then table.insert(sources, character) end
+        local total = 0
+        for _, source in ipairs(sources) do
+            for key, value in pairs(source:GetAttributes()) do
+                if string.find(string.lower(key), "luck", 1, true) or string.find(string.lower(key), "boost", 1, true) then
+                    label(source.Name .. "." .. key .. " = " .. tostring(value), 34)
+                    total += 1
+                end
+            end
+        end
+        if total == 0 then label("No luck/boost attributes exposed on the local player or character.") end
+    end)
+end
+
+local function showSettings()
+    clear()
+    monitorLabels = {}
+    label("SETTINGS")
+    button("Stop all monitors", function()
+        for name in pairs(monitors) do monitors[name] = false end
+        showSettings()
+    end)
+    button("Close Hub", function() gui:Destroy() end)
+    label("Version 1.1 • Client telemetry")
+end
+
+local pages = {
+    {name = "Farm", action = showFarm},
+    {name = "Worms", action = showWorms},
+    {name = "Luck", action = showLuck},
+    {name = "Settings", action = showSettings}
+}
+for index, page in ipairs(pages) do
     local tab = Instance.new("TextButton")
-    tab.Size = UDim2.fromOffset(75, 32)
-    tab.BackgroundColor3 = Color3.fromRGB(42, 53, 73)
-    tab.Text = name
+    tab.LayoutOrder = index
+    tab.Size = UDim2.fromOffset(76, 32)
+    tab.BackgroundColor3 = Color3.fromRGB(43, 59, 82)
+    tab.Text = page.name
     tab.TextColor3 = Color3.new(1, 1, 1)
     tab.TextSize = 11
     tab.Font = Enum.Font.GothamBold
-    tab.Parent = Tabs
+    tab.Parent = tabs
     Instance.new("UICorner", tab).CornerRadius = UDim.new(0, 6)
     tab.Activated:Connect(function()
-        openPage(name)
+        activePage = page.name
+        page.action()
     end)
 end
 
-local dragging = false
-local dragStart
-local startPosition
+close.Activated:Connect(function() gui:Destroy() end)
 
-Header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
+local dragging, dragStart, startPosition = false, nil, nil
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = true
         dragStart = input.Position
-        startPosition = Main.Position
+        startPosition = main.Position
     end
 end)
-
 UserInputService.InputChanged:Connect(function(input)
-    if dragging and (
-        input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseMovement
-    ) then
+    if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
         local delta = input.Position - dragStart
-        Main.Position = UDim2.new(
-            startPosition.X.Scale,
-            startPosition.X.Offset + delta.X,
-            startPosition.Y.Scale,
-            startPosition.Y.Offset + delta.Y
-        )
+        main.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
     end
 end)
-
 UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = false
     end
 end)
 
-openPage("Farm")
-print("[Sandworm Hub] Core loaded successfully")
+local updateConnection = RunService.Heartbeat:Connect(function()
+    if not gui.Parent then updateConnection:Disconnect() return end
+    if next(monitors) and (monitors.Training or monitors.Launch or monitors.Thumper or monitors.Catch) then
+        updateMonitors()
+    end
+end)
+
+player.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    updateMonitors()
+end)
+
+showFarm()
+print("[Sandworm Hub] v1.1 loaded: client monitors ready")
